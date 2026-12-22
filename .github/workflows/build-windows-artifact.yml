@@ -21,6 +21,17 @@ jobs:
           name: ccgui-windows-x64
           path: bin
       - run: npm install --prefix .smoke --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Check WebView2 runtime
+        shell: pwsh
+        run: |
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe"
+          if (!(Test-Path $runtime)) {
+            Invoke-WebRequest https://go.microsoft.com/fwlink/p/?LinkId=2124703 -OutFile WebViewSetup.exe -TimeoutSec 45
+            $sig = Get-AuthenticodeSignature .\WebViewSetup.exe
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation') { throw 'Unexpected signature' }
+            Start-Process .\WebViewSetup.exe -WindowStyle Hidden -ArgumentList '/silent','/install' -Wait
+          }
+          Get-Item $runtime | Select-Object VersionInfo
       - run: node smoke.cjs
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}

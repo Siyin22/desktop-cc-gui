@@ -25,7 +25,10 @@ let uiWrites = 0;
 let ipcWrites = 0;
 
 function check(condition, message) {
-  if (!condition) throw new Error(message);
+  if (!condition) {
+    console.error('Diagnostic:',message,child?.exitCode);
+    throw new Error(message);
+  }
 }
 
 async function poll(fn, timeout) {
@@ -143,7 +146,7 @@ async function verify(page, expected, name) {
 async function write(page, toggle, expected) {
   if (toggle) {
     // A visible control that fails to persist is a regression, not an IPC fallback.
-    await toggle.click();
+    await toggle.locator('xpath=ancestor::label[1]').click();
     check(await poll(async () => (await read(page))[field] === expected, 10000), 'UI change did not persist');
     check(await toggle.isChecked() === expected, 'UI switch state after click is wrong');
     uiWrites++;
