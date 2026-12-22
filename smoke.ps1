@@ -17,12 +17,12 @@ foreach ($step in 0,1,2) {
     $win = $u::FromHandle($app.MainWindowHandle)
     $buttons = $win.FindAll($scope,$all)
     $buttons | Where-Object {$_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button'} | Select-Object -First 25 | ForEach-Object { Write-Host $_.Current.Name }
-    $settings = $buttons | Where-Object {$_.Current.Name -match '^Settings|^Open settings' -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button'} | Select-Object -First 1
+    $settings = $buttons | Where-Object {$_.Current.Name -match '^(Settings|Open settings|\u8bbe\u7f6e)$' -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button'} | Select-Object -First 1
     $settings.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep -Seconds 3
     $items = $win.FindAll($scope,$all)
-    $items | Where-Object {$_.Current.Name -match 'thinking|General'} | ForEach-Object { Write-Host $_.Current.Name $_.Current.ControlType.ProgrammaticName }
-    $item = $items | Where-Object {$_.Current.Name -eq 'Collapse thinking by default' -and $_.Current.ControlType.ProgrammaticName -ne 'ControlType.Text'} | Select-Object -First 1
+    $items | Where-Object {$_.Current.Name -match 'thinking|General|\u601d\u8003'} | ForEach-Object { Write-Host $_.Current.Name $_.Current.ControlType.ProgrammaticName }
+    $item = $items | Where-Object {$_.Current.Name -match '^(Collapse thinking by default|\u601d\u8003\u5185\u5bb9\u9ed8\u8ba4\u6298\u53e0)$' -and $_.Current.ControlType.ProgrammaticName -ne 'ControlType.Text'} | Select-Object -First 1
     $toggle = $item.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
     $state = [int]$toggle.Current.ToggleState
     Write-Host "Launch $step switch=$state"
