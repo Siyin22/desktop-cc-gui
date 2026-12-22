@@ -32,7 +32,7 @@ jobs:
             Start-Process .\WebViewSetup.exe -WindowStyle Hidden -ArgumentList '/silent','/install' -Wait
           }
           Get-Item $runtime | Select-Object VersionInfo
-      - run: node smoke.cjs
+      - run: powershell.exe -NoProfile -File smoke.ps1
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
           NODE_PATH: ${{ github.workspace }}\.smoke\node_modules
