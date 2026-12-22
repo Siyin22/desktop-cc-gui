@@ -74,24 +74,27 @@ async function bounded(promise, ms = 10000) {
 }
 
 async function start() {
-  const debugPort = await port();
+  const profile = path.join(root, 'webview', String(await port()));
   child = spawn(exe, [], {
     cwd: root, windowsHide: true, stdio: 'ignore',
     env: {
       ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort} --disable-gpu`,
-      WEBVIEW2_USER_DATA_FOLDER: path.join(root, 'webview'),
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=0 --disable-gpu',
+      WEBVIEW2_USER_DATA_FOLDER: profile,
       CODEX_HOME: path.join(root, 'codex'),
       CLAUDE_CONFIG_DIR: path.join(root, 'claude'),
     },
   });
   let spawnFailed = false;
   child.once('error', () => { spawnFailed = true; });
-  const endpoint = `http://127.0.0.1:${debugPort}`;
+  let endpoint;
   check(await poll(async () => {
     if (spawnFailed || child.exitCode !== null) return false;
-    const response = await fetch(`${endpoint}/json/version`, { signal: AbortSignal.timeout(1000) });
-    return response.ok;
+    const active = fs.globSync('**/DevToolsActivePort', {cwd: profile})[0];
+    if (!active) return false;
+    const [number,ws] = fs.readFileSync(path.join(profile,active),'utf8').split(/\r?\n/);
+    endpoint = 'ws://127.0.0.1:' + number + ws;
+    return true;
   }, 35000), 'WebView2 CDP endpoint unavailable');
   browser = await chromium.connectOverCDP(endpoint, { timeout: 10000 });
   let page;
@@ -204,7 +207,8 @@ async function main() {
   }
 }
 
-main().catch(() => {
+main().catch((error) => {
+  console.log('Failure type',error?.name, String(error?.message).split('\n')[0].slice(0,95));
   // Never dump page text, settings, process output, or exception payloads.
   console.error(`FAIL: ${stage}`);
   process.exitCode = 1;
