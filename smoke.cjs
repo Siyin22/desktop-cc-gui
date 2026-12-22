@@ -27,6 +27,19 @@ let ipcWrites = 0;
 function check(condition, message) {
   if (!condition) {
     console.error('Diagnostic:',message,child?.exitCode);
+    console.log('App data initialized:', fs.existsSync(appHome), 'Webview initialized:', fs.existsSync(path.join(root,'webview')));
+    if (child?.pid) spawnSync('powershell.exe',['-NoProfile','-Command',`
+      Get-Process -Id ${child.pid} | Select-Object Name,MainWindowTitle,Responding
+      Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object | Select-Object Count
+      Add-Type -AssemblyName UIAutomationClient
+      $u = [Windows.Automation.AutomationElement]
+      $condition = New-Object Windows.Automation.PropertyCondition($u::ProcessIdProperty,[int]${child.pid})
+      $u::RootElement.FindAll([Windows.Automation.TreeScope]::Children,$condition) | ForEach-Object {
+        if ($_.Current.ClassName -eq '#32770') {
+          $_.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name.Substring(0,[Math]::Min(200,$_.Current.Name.Length)) }
+        }
+      }
+    `],{stdio:'inherit',timeout:10000,windowsHide:true});
     throw new Error(message);
   }
 }
@@ -66,7 +79,7 @@ async function start() {
     cwd: root, windowsHide: true, stdio: 'ignore',
     env: {
       ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort} --remote-debugging-address=127.0.0.1`,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort} --disable-gpu`,
       WEBVIEW2_USER_DATA_FOLDER: path.join(root, 'webview'),
       CODEX_HOME: path.join(root, 'codex'),
       CLAUDE_CONFIG_DIR: path.join(root, 'claude'),
